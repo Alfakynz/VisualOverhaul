@@ -14,9 +14,9 @@ import net.minecraft.client.render.WorldRenderer;
 import net.minecraft.client.render.block.entity.BlockEntityRenderer;
 import net.minecraft.client.render.block.entity.BlockEntityRendererFactory;
 import net.minecraft.client.render.model.json.ModelTransformationMode;
-import net.minecraft.client.texture.Sprite;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.item.ItemStack;
+import net.minecraft.registry.RegistryKeys;
 import net.minecraft.registry.tag.ItemTags;
 import net.minecraft.util.Identifier;
 import org.joml.AxisAngle4f;
@@ -74,9 +74,17 @@ public class FurnaceBlockEntityRenderer<E extends AbstractFurnaceBlockEntity> im
             }
             else if (!fuel.isEmpty()) {
                 matrices.push();
-                BlockState state = Block.getBlockFromItem(fuel.getItem()).getDefaultState();
-                Sprite texture = MinecraftClient.getInstance().getBlockRenderManager().getModel(state).getParticleSprite();
-                VertexConsumer vertexConsumer = vertexConsumers.getBuffer(RenderLayer.getEntityCutoutNoCull(spriteToTexture(texture)));
+                Block block = Block.getBlockFromItem(fuel.getItem());
+                Identifier blockId = Objects.requireNonNull(MinecraftClient.getInstance().getNetworkHandler())
+                        .getRegistryManager()
+                        .get(RegistryKeys.BLOCK)
+                        .getId(block);
+
+                assert blockId != null;
+                String texturePath = "textures/block/" + blockId.getPath() + ".png";
+                Identifier texture = Identifier.of(blockId.getNamespace(), texturePath);
+
+                VertexConsumer vertexConsumer = vertexConsumers.getBuffer(RenderLayer.getEntityCutoutNoCull(texture));
 
                 matrices.translate(0.5f, -1.3f, 0.5f);
                 if (blockEntity.getCachedState().getBlock().equals(Blocks.SMOKER)) matrices.translate(0f, 0.06f, 0f);
@@ -89,10 +97,5 @@ public class FurnaceBlockEntityRenderer<E extends AbstractFurnaceBlockEntity> im
                 matrices.pop();
             }
         }
-
-    }
-    public static Identifier spriteToTexture(Sprite sprite) {
-        String texture = sprite.getContents().getId().getPath();
-        return Identifier.of(sprite.getAtlasId().getNamespace(), "textures/" + texture + ".png");
     }
 }
